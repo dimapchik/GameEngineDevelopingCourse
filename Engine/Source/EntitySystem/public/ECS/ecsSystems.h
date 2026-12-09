@@ -2,6 +2,7 @@
 
 #include <flecs.h>
 #include <Geometry.h>
+#include <CameraManager.h>
 
 struct GeometryPtr
 {
@@ -18,6 +19,16 @@ namespace GameEngine
 
 	namespace EntitySystem::ECS
 	{
+		struct CameraManagerPtr
+		{
+			Core::CameraManager* ptr;
+		};
+
+		struct CameraBinding
+		{
+			Core::CameraId Id = Core::InvalidCameraId;
+		};
+
 		struct RenderThreadPtr
 		{
 			Render::RenderThread* ptr;
