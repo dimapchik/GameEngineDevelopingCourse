@@ -3,6 +3,7 @@
 #include <Core/export.h>
 #include <Vector.h>
 #include <PackedVariables.h>
+#include <atomic>
 
 namespace GameEngine::Core
 {
@@ -21,7 +22,7 @@ namespace GameEngine::Core
 		uint32_t GetWidth() const { return m_Width; }
 		uint32_t GetHeight() const { return m_Height; }
 		void Resize(uint32_t newWidth, uint32_t newHeight) { m_Width = newWidth; m_Height = newHeight; }
-		float GetAspectRatio() const { return (float)m_Width / (float)m_Height; }
+		float GetAspectRatio() const { return (float)GetWidth() / (float)GetHeight(); }
 		Math::Vector2i GetMousePos() const { return m_MousePos; }
 		void SetMousePos(int x, int y) { m_MousePos.x = x; m_MousePos.y = y; }
 		
@@ -38,13 +39,13 @@ namespace GameEngine::Core
 		inline bool IsWindowed() const { return m_IsWindowed; }
 
 	private:
-		uint32_t m_Width = 800;
-		uint32_t m_Height = 600;
+		std::atomic<uint32_t> m_Width{ 800 };
+		std::atomic<uint32_t> m_Height{ 600 };
 
 		void* m_WndHndl = nullptr;
 
 		// In screen coords
-		Math::Vector2i m_MousePos;
+		Math::Vector2i m_MousePos = Math::Vector2i::Zero();
 
 		bool m_IsMouseCaptured = false;
 		bool m_IsFocused = false;

@@ -2,11 +2,9 @@
 
 namespace GameEngine::Core
 {
-	Camera* g_MainCamera = nullptr;
-
-	Math::Matrix4x4f Camera::GetViewMatrix()
+	Math::Matrix4x4f Camera::GetViewMatrix() const
 	{
-		return Math::ViewMatrixLH(m_Position, m_ViewDir, Math::Vector3f(0.0f, 1.0f, 0.0f));
+		return Math::ViewMatrixLH(m_Position, m_ViewDir, m_UpDir);
 	}
 
 	void Camera::Rotate(float yaw, float pitch)
@@ -23,6 +21,6 @@ namespace GameEngine::Core
 
 	Math::Vector3f Camera::GetRightDir() const
 	{
-		return Math::Vector3f(0.0f, 1.0f, 0.0f).CrossProduct(m_ViewDir).Normalized();
+		return m_UpDir.CrossProduct(m_ViewDir).Normalized();
 	}
 }

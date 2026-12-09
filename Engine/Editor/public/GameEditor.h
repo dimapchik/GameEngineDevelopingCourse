@@ -25,6 +25,10 @@ namespace GameEngine
 		void Update(float dt);
 
 	private:
+		void DrawCameraControls();
+		Core::CameraManager m_CameraManager;
+		Core::CameraId m_MainCameraId = Core::InvalidCameraId;
+		Core::CameraId m_TemporaryCameraId = Core::InvalidCameraId;
 		Core::Timer m_Timer;
 		std::vector<GUI::UIWindow*> m_UIWindows;
 

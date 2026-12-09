@@ -21,3 +21,23 @@
 
 ### List of useful buttons in Debug build
 1. `F2` to reload game scripts
+
+## Camera manager and minimap
+
+Build `Game` and `Editor` using the installation steps above. Launch either executable with
+`-project_root="<absolute path to Samples/SimpleScene>"`.
+Game uses the existing mouse and WASD controls. In Editor, hold the right mouse button outside the UI to look around and move with WASD.
+
+The **Cameras** window creates a third camera, assigns it to the main view, restores the original camera and deletes the third camera. Deleting the selected third camera leaves the main view empty; the minimap and UI remain available. The FOV slider allows comparing 45 and 60 degrees.
+
+For a demonstration, rotate the main camera, edit a cube's `Position` in **Level Editor**, then use **Create third camera → Use third camera → Use original camera → Delete third camera**. The top-down minimap uses its own orthographic camera throughout. Camera creation is in `Game.cpp` and `GameEditor.cpp`; `RenderEngine::DrawView` binds the camera buffer once per view at `b2`, using elements 0 and 1.
+
+To enable and run automated checks from `Samples/SimpleScene` after generating the solution:
+
+```powershell
+..\..\Tools\Build\CMake\bin\cmake.exe -S . -B cmake_output/build_win64 -DBUILD_CAMERA_TESTS=ON
+..\..\Tools\Build\CMake\bin\cmake.exe --build cmake_output/build_win64 --config Debug --target Game Editor CameraManagerTests
+..\..\Tools\Build\CMake\bin\ctest.exe --test-dir cmake_output/build_win64 -C Debug --output-on-failure
+```
+
+Repeat with `Release` in place of `Debug`. The tests cover camera lifecycle, invalid IDs, view assignments, snapshot independence, projection depth/aspect/FOV and camera switching in both ECS controllers. Both control tests exercise movement; the editor test also checks mouse rotation and briefly opens a native window without initializing the GPU. Each ECS suite runs in its own process because the bundled Flecs build caches component IDs between worlds.

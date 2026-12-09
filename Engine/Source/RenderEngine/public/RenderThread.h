@@ -4,6 +4,7 @@
 #include <RenderCommand.h>
 #include <RenderCore.h>
 #include <Threads.h>
+#include <CameraManager.h>
 
 namespace GameEngine::Render
 {
@@ -34,7 +35,8 @@ namespace GameEngine::Render
 		template<typename... Args>
 		void EnqueueCommand(ERC command, Args... args);
 
-		void OnEndFrame();
+		void OnEndFrame(const std::function<void()>& whileWaiting = {});
+		void PublishCameras(const Core::CameraSnapshots& cameras);
 
 		size_t GetMainFrame() const { return m_CurMainFrame; }
 
@@ -46,7 +48,7 @@ namespace GameEngine::Render
 
 	private:
 		void ProcessCommands();
-		void SwitchFrame();
+		void SwitchFrame(const std::function<void()>& whileWaiting);
 		size_t GetNextFrame(size_t frameNumber) const;
 
 		inline static std::jthread::id s_RenderThreadId;
@@ -54,6 +56,8 @@ namespace GameEngine::Render
 		std::unique_ptr<std::jthread> m_Thread;
 		std::mutex frameMutex[RenderCore::g_FrameBufferCount];
 		std::binary_semaphore m_RenderEngineIsReady{ 0 };
+		std::counting_semaphore<RenderCore::g_FrameBufferCount + 1> m_FramesReady{ 0 };
+		std::binary_semaphore m_FreeFrames[RenderCore::g_FrameBufferCount]{ std::binary_semaphore{ 1 }, std::binary_semaphore{ 1 } };
 
 		RenderEngine* m_RenderEngine = nullptr;
 
@@ -61,5 +65,6 @@ namespace GameEngine::Render
 		size_t m_CurMainFrame = 0;
 
 		std::vector<RenderCommand*> m_commands[RenderCore::g_FrameBufferCount];
+		Core::CameraSnapshots m_CameraFrames[RenderCore::g_FrameBufferCount]{};
 	};
 }

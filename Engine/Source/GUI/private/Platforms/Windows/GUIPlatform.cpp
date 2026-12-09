@@ -40,6 +40,13 @@ namespace GameEngine
 			}
 		}
 
+		void GUIContextPlatform::Shutdown()
+		{
+			D3D12RenderBackend::Shutdown();
+			ImGui_ImplWin32_Shutdown();
+			ImGui::DestroyContext();
+		}
+
 		bool GUIContextPlatform::UpdateInput(Core::PackedVariables& arguments)
 		{
 			HWND hWnd; UINT msg; WPARAM wParam; LPARAM lParam;

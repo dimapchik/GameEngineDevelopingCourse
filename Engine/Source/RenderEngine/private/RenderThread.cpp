@@ -22,14 +22,18 @@ namespace GameEngine::Render
 
 		s_MainThreadId = std::this_thread::get_id();
 
+		m_FreeFrames[m_CurMainFrame].acquire();
 		frameMutex[m_CurMainFrame].lock();
 
 		m_Thread = std::make_unique<std::jthread>(RunThisThread, this);
-		m_Thread->detach();
 	}
 
 	RenderThread::~RenderThread()
 	{
+		m_Thread->request_stop();
+		frameMutex[m_CurMainFrame].unlock();
+		m_FramesReady.release();
+		m_Thread->join();
 		delete m_RenderEngine;
 	}
 
@@ -44,13 +48,21 @@ namespace GameEngine::Render
 
 		while (true)
 		{
-			std::lock_guard<std::mutex> lock(frameMutex[m_CurrRenderFrame]);
+			m_FramesReady.acquire();
+			if (m_Thread->get_stop_token().stop_requested())
+			{
+				break;
+			}
+			{
+				std::lock_guard<std::mutex> lock(frameMutex[m_CurrRenderFrame]);
 
-			ProcessCommands();
+				ProcessCommands();
 
-			m_RenderEngine->Update(m_CurrRenderFrame);
+				m_RenderEngine->Update(m_CurrRenderFrame, m_CameraFrames[m_CurrRenderFrame]);
 
-			m_RenderEngine->OnEndFrame();
+				m_RenderEngine->OnEndFrame();
+			}
+			m_FreeFrames[m_CurrRenderFrame].release();
 
 			OnEndFrame();
 		}
@@ -92,17 +104,24 @@ namespace GameEngine::Render
 		for (auto& command : m_commands[m_CurrRenderFrame])
 		{
 			command->DoTask();
+			delete command;
 		}
 
 		m_commands[m_CurrRenderFrame].clear();
 	}
 
-	void RenderThread::OnEndFrame()
+	void RenderThread::OnEndFrame(const std::function<void()>& whileWaiting)
 	{
-		SwitchFrame();
+		SwitchFrame(whileWaiting);
 	}
 
-	void RenderThread::SwitchFrame()
+	void RenderThread::PublishCameras(const Core::CameraSnapshots& cameras)
+	{
+		assert(std::this_thread::get_id() == s_MainThreadId);
+		m_CameraFrames[m_CurMainFrame] = cameras;
+	}
+
+	void RenderThread::SwitchFrame(const std::function<void()>& whileWaiting)
 	{
 		if (IsRenderThread())
 		{
@@ -111,9 +130,18 @@ namespace GameEngine::Render
 		else
 		{
 			frameMutex[m_CurMainFrame].unlock();
+			m_FramesReady.release();
 
 			m_CurMainFrame = GetNextFrame(m_CurMainFrame);
 
+			// DXGI resize can send window messages while the main thread waits for this slot.
+			while (!m_FreeFrames[m_CurMainFrame].try_acquire_for(std::chrono::milliseconds(1)))
+			{
+				if (whileWaiting)
+				{
+					whileWaiting();
+				}
+			}
 			frameMutex[m_CurMainFrame].lock();
 		}
 	}

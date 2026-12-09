@@ -44,12 +44,13 @@ namespace GameEngine::GUI
 
 	void GUIContext::Render()
 	{
+		std::lock_guard lock(m_DrawDataMutex);
 		if (m_DrawData.size() > 0) [[likely]]
 		{
 			GUIContextPlatform::Render(m_DrawData.front());
 
-			// Does it clear and deinit the memory correctly?
-			m_DrawData.front()->Clear();
+			m_DrawData.front()->CmdLists.clear_delete();
+			delete m_DrawData.front();
 			m_DrawData.pop();
 		}
 	}
@@ -75,6 +76,19 @@ namespace GameEngine::GUI
 			renderData->CmdLists[i] = ImGui::GetDrawData()->CmdLists[i]->CloneOutput();
 		}
 
+		std::lock_guard lock(m_DrawDataMutex);
 		m_DrawData.push(renderData);
+	}
+
+	void GUIContext::Shutdown()
+	{
+		std::lock_guard lock(m_DrawDataMutex);
+		while (!m_DrawData.empty())
+		{
+			m_DrawData.front()->CmdLists.clear_delete();
+			delete m_DrawData.front();
+			m_DrawData.pop();
+		}
+		GUIContextPlatform::Shutdown();
 	}
 }

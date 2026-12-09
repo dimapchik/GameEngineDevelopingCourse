@@ -40,7 +40,7 @@ namespace GameEngine::Core
 		const MouseMovevement& GetMouseMovement() const { return m_MouseMovevement; }
 
 	private:
-		MouseMovevement m_MouseMovevement;
+		MouseMovevement m_MouseMovevement{};
 
 		std::bitset<
 			KeyboardButtonCount +

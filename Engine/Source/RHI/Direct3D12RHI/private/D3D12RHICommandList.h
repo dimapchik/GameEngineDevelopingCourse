@@ -23,8 +23,8 @@ namespace GameEngine
 			~D3D12RHICommandList() = default;
 
 		public:
-			virtual void ClearRenderTarget(RHITexture::Ptr renderTarget, RenderCore::Color& color) override;
-			virtual void ClearDepthStencilView(RHITexture::Ptr depthStencil, ClearFlags::Flag clearFlags, float depth, uint8_t stencil) override;
+			virtual void ClearRenderTarget(RHITexture::Ptr renderTarget, RenderCore::Color& color, const Rect* rect = nullptr) override;
+			virtual void ClearDepthStencilView(RHITexture::Ptr depthStencil, ClearFlags::Flag clearFlags, float depth, uint8_t stencil, const Rect* rect = nullptr) override;
 			virtual void SetRenderTargets(uint32_t TargetsNum, RHITexture::Ptr renderTarget, RHITexture::Ptr depthStencil) override;
 			virtual void SetViewport(const Viewport& viewport) override;
 			virtual void SetScissorRect(const Rect& scissorRect) override;
