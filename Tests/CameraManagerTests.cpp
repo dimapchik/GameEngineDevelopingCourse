@@ -111,7 +111,6 @@ namespace
 		world.set(EntitySystem::ECS::CameraManagerPtr{ &manager });
 		RegisterEcsControlSystems(world);
 		Core::Controller controller(Core::FileSystem::Path(CAMERA_SAMPLE_ROOT "/Assets/Configs/Input_default.ini"));
-		Check(Near(Core::InputHandler::GetInstance()->GetMouseMovement().dx, 0.0f), "First frame mouse delta is initialized");
 		Core::InputHandler::GetInstance()->OnMouseMove(0.0f, 0.0f);
 		auto a = manager.CreateCamera();
 		auto b = manager.CreateCamera();

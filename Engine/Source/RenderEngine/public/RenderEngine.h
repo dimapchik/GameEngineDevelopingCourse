@@ -18,7 +18,6 @@ namespace GameEngine::Render
 	{
 	public:
 		RenderEngine();
-		~RenderEngine();
 
 		void Update(size_t frame, const Core::CameraSnapshots& cameras);
 		void OnResize();

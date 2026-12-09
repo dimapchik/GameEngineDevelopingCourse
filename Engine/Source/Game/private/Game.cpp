@@ -55,10 +55,10 @@ namespace GameEngine
 
 			Update(dt);
 
-			m_renderThread->OnEndFrame([&]() { quit = !PlatformLoop() || quit; });
+			m_renderThread->OnEndFrame();
 
 			// The most common idea for such a loop is that it returns false when quit is required, or true otherwise
-			quit = !PlatformLoop() || quit;
+			quit = !PlatformLoop();
 		}
 	}
 

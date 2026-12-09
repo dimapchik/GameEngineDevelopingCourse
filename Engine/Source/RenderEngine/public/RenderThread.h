@@ -35,7 +35,7 @@ namespace GameEngine::Render
 		template<typename... Args>
 		void EnqueueCommand(ERC command, Args... args);
 
-		void OnEndFrame(const std::function<void()>& whileWaiting = {});
+		void OnEndFrame();
 		void PublishCameras(const Core::CameraSnapshots& cameras);
 
 		size_t GetMainFrame() const { return m_CurMainFrame; }
@@ -48,7 +48,7 @@ namespace GameEngine::Render
 
 	private:
 		void ProcessCommands();
-		void SwitchFrame(const std::function<void()>& whileWaiting);
+		void SwitchFrame();
 		size_t GetNextFrame(size_t frameNumber) const;
 
 		inline static std::jthread::id s_RenderThreadId;
@@ -56,8 +56,6 @@ namespace GameEngine::Render
 		std::unique_ptr<std::jthread> m_Thread;
 		std::mutex frameMutex[RenderCore::g_FrameBufferCount];
 		std::binary_semaphore m_RenderEngineIsReady{ 0 };
-		std::counting_semaphore<RenderCore::g_FrameBufferCount + 1> m_FramesReady{ 0 };
-		std::binary_semaphore m_FreeFrames[RenderCore::g_FrameBufferCount]{ std::binary_semaphore{ 1 }, std::binary_semaphore{ 1 } };
 
 		RenderEngine* m_RenderEngine = nullptr;
 

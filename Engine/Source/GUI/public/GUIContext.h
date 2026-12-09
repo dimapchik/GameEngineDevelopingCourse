@@ -3,7 +3,6 @@
 #include <GUI/export.h>
 
 #include <PackedVariables.h>
-#include <mutex>
 
 struct ImGuiContext;
 struct ImDrawData;
@@ -26,7 +25,6 @@ namespace GameEngine
 		public:
 			void PlatformInit();
 			void InitRenderBackend(std::shared_ptr<Render::HAL::RHIContext> rhiContext);
-			void Shutdown();
 			bool UpdateInput(Core::PackedVariables& arguments);
 			bool IsUIHovered() const;
 			void UnFocus() const;
@@ -49,7 +47,6 @@ namespace GameEngine
 
 		private:
 			std::queue<ImDrawData*> m_DrawData;
-			std::mutex m_DrawDataMutex;
 		};
 	}
 }

@@ -36,7 +36,6 @@ namespace GameEngine
 
 		public:
 			static void Init();
-			static void Shutdown();
 			static void InitRenderBackend(std::shared_ptr<Render::HAL::RHIContext> rhiContext);
 			static bool UpdateInput(Core::PackedVariables& arguments);
 			static void NewFrame();

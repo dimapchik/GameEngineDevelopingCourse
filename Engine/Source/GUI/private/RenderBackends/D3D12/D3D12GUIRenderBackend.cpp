@@ -46,12 +46,6 @@ namespace GameEngine::GUI
 		ImGui_ImplDX12_Init(&init_info);
 	}
 
-	void D3D12RenderBackend::Shutdown()
-	{
-		ImGui_ImplDX12_Shutdown();
-		g_RHIContext.reset();
-	}
-
 	void D3D12RenderBackend::NewFrame()
 	{
 		ImGui_ImplDX12_NewFrame();

@@ -143,27 +143,6 @@ namespace GameEngine::Render
 		m_rhi->GetFence()->Sync(m_rhi->GetCommandQueue());
 	}
 
-	RenderEngine::~RenderEngine()
-	{
-		m_rhi->GetFence()->Sync(m_rhi->GetCommandQueue());
-		GUI::GUIContext::GetInstance()->Shutdown();
-		m_Meshes.clear();
-		for (Material* material : m_Materials)
-		{
-			delete material;
-		}
-		m_Materials.clear();
-		for (size_t frame = 0; frame < RenderCore::g_FrameBufferCount; ++frame)
-		{
-			m_ObjectCB[frame].Reset();
-			m_MaterialCB[frame].Reset();
-			m_CameraCB[frame].Reset();
-		}
-		m_PSO.Reset();
-		m_Technique.Reset();
-		depthStencil.Reset();
-	}
-
 	void RenderEngine::Update(size_t frame, const Core::CameraSnapshots& cameras)
 	{
 		m_rhi->GetCommandList()->GetAllocator()->Reset();
