@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <optional>
 #include <unordered_map>
+#include <vector>
 
 namespace GameEngine::Core
 {
@@ -27,6 +28,7 @@ namespace GameEngine::Core
 		bool RemoveCamera(CameraId cameraId);
 		Camera* GetCamera(CameraId cameraId);
 		const Camera* GetCamera(CameraId cameraId) const;
+		std::vector<CameraId> GetCameraIds() const;
 		bool AssignCamera(CameraView view, CameraId cameraId);
 		CameraId GetAssignedCamera(CameraView view) const;
 		CameraSnapshots GetSnapshots() const;

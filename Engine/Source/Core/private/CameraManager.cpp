@@ -1,4 +1,5 @@
 #include <CameraManager.h>
+#include <algorithm>
 #include <stdexcept>
 
 namespace GameEngine::Core
@@ -40,6 +41,18 @@ namespace GameEngine::Core
 	{
 		auto camera = m_Cameras.find(cameraId);
 		return camera == m_Cameras.end() ? nullptr : &camera->second;
+	}
+
+	std::vector<CameraId> CameraManager::GetCameraIds() const
+	{
+		std::vector<CameraId> cameraIds;
+		cameraIds.reserve(m_Cameras.size());
+		for (const auto& camera : m_Cameras)
+		{
+			cameraIds.push_back(camera.first);
+		}
+		std::sort(cameraIds.begin(), cameraIds.end());
+		return cameraIds;
 	}
 
 	bool CameraManager::AssignCamera(CameraView view, CameraId cameraId)

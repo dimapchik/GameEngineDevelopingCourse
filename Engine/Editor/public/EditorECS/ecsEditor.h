@@ -16,5 +16,10 @@ namespace GameEngine::EntitySystem::EditorECS
 		float value;
 	};
 
+	struct CameraControl
+	{
+		bool KeyboardEnabled = false;
+	};
+
 	void RegisterEditorEcsControlSystems(flecs::world& world);
 }

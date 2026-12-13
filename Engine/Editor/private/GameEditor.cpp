@@ -96,19 +96,22 @@ namespace GameEngine
 			guiWindow->Draw();
 		}
 
-		m_EntityManager->Update(dt);
-		m_renderThread->PublishCameras(m_CameraManager.GetSnapshots());
-
-		// We want the camera to move only when we are clicking RMB outside the interface
+		// Mouse capture controls looking around; keyboard input is gated separately by UI focus.
 		if (!GUI::GUIContext::GetInstance()->IsUIHovered() && !Core::g_MainWindowsApplication->IsMouseCaptured() && Core::InputHandler::GetInstance()->IsKeyPressed(Core::MouseButton::RMB) && Core::g_MainWindowsApplication->IsFocused())
 		{
 			Core::g_MainWindowsApplication->CaptureMouse();
+			Core::InputHandler::GetInstance()->OnMouseMove(0.0f, 0.0f);
 			GUI::GUIContext::GetInstance()->UnFocus();
 		}
 		else if (!Core::InputHandler::GetInstance()->IsKeyPressed(Core::MouseButton::RMB) && Core::g_MainWindowsApplication->IsMouseCaptured())
 		{
 			Core::g_MainWindowsApplication->ReleaseMouse();
 		}
+		m_EntityManager->GetWorld().set(EntitySystem::EditorECS::CameraControl{
+			Core::g_MainWindowsApplication->IsMouseCaptured() || !ImGui::GetIO().WantCaptureKeyboard
+		});
+		m_EntityManager->Update(dt);
+		m_renderThread->PublishCameras(m_CameraManager.GetSnapshots());
 
 		// Should be updated last since a lot of logic is binned to the input handler
 		Core::InputHandler::GetInstance()->Update(dt);
@@ -119,35 +122,56 @@ namespace GameEngine
 		ImGui::SetNextWindowPos(ImVec2(10.0f, 300.0f), ImGuiCond_FirstUseEver);
 		if (ImGui::Begin("Cameras", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
 		{
-			if (!m_CameraManager.GetCamera(m_TemporaryCameraId))
+			Core::CameraId cameraId = m_CameraManager.GetAssignedCamera(Core::CameraView::Main);
+			if (ImGui::Button("Create camera"))
 			{
-				if (ImGui::Button("Create third camera"))
+				const Core::Camera* source = m_CameraManager.GetCamera(cameraId);
+				if (!source)
 				{
-					Core::Camera camera;
-					camera.SetPosition(Math::Vector3f(12.0f, 8.0f, 0.0f));
-					camera.SetViewDir(Math::Vector3f(-12.0f, -8.0f, 0.0f));
-					m_TemporaryCameraId = m_CameraManager.CreateCamera(camera);
+					source = m_CameraManager.GetCamera(m_MainCameraId);
 				}
+				cameraId = m_CameraManager.CreateCamera(*source);
+				m_CameraManager.AssignCamera(Core::CameraView::Main, cameraId);
 			}
-			else
+			std::string selected = cameraId == Core::InvalidCameraId ? "No camera" : "Camera " + std::to_string(cameraId);
+			if (ImGui::BeginCombo("Active", selected.c_str()))
 			{
-				if (ImGui::Button("Use third camera"))
+				Core::CameraId minimapId = m_CameraManager.GetAssignedCamera(Core::CameraView::Minimap);
+				for (Core::CameraId id : m_CameraManager.GetCameraIds())
 				{
-					m_CameraManager.AssignCamera(Core::CameraView::Main, m_TemporaryCameraId);
+					if (id == minimapId)
+					{
+						continue;
+					}
+					std::string label = "Camera " + std::to_string(id);
+					if (ImGui::Selectable(label.c_str(), id == cameraId))
+					{
+						cameraId = id;
+						m_CameraManager.AssignCamera(Core::CameraView::Main, cameraId);
+					}
 				}
-				if (ImGui::Button("Delete third camera"))
-				{
-					m_CameraManager.RemoveCamera(m_TemporaryCameraId);
-					m_TemporaryCameraId = Core::InvalidCameraId;
-				}
+				ImGui::EndCombo();
 			}
+			ImGui::BeginDisabled(cameraId == m_MainCameraId || cameraId == Core::InvalidCameraId);
+			if (ImGui::Button("Delete active camera"))
+			{
+				m_CameraManager.RemoveCamera(cameraId);
+				cameraId = Core::InvalidCameraId;
+			}
+			ImGui::EndDisabled();
 			if (ImGui::Button("Use original camera"))
 			{
-				m_CameraManager.AssignCamera(Core::CameraView::Main, m_MainCameraId);
+				cameraId = m_MainCameraId;
+				m_CameraManager.AssignCamera(Core::CameraView::Main, cameraId);
 			}
-			Core::CameraId cameraId = m_CameraManager.GetAssignedCamera(Core::CameraView::Main);
 			if (Core::Camera* camera = m_CameraManager.GetCamera(cameraId))
 			{
+				Math::Vector3f position = camera->GetPosition();
+				float coordinates[] = { position.x, position.y, position.z };
+				if (ImGui::DragFloat3("Position", coordinates, 0.1f))
+				{
+					camera->SetPosition(Math::Vector3f(coordinates));
+				}
 				Core::CameraProjection projection = camera->GetProjection();
 				float fovDegrees = projection.FovY * 180.0f / Math::Constants::PI;
 				if (ImGui::SliderFloat("FOV", &fovDegrees, 30.0f, 90.0f, "%.0f"))
@@ -160,6 +184,7 @@ namespace GameEngine
 			{
 				ImGui::TextUnformatted("Main view has no camera");
 			}
+			ImGui::TextUnformatted("Click scene, then WASD to move.\nHold RMB outside UI to look around.");
 		}
 		ImGui::End();
 	}

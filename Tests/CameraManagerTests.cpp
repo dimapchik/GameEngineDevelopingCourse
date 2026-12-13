@@ -101,6 +101,43 @@ namespace
 		Check(Near(camera.GetRightDir().GetLength(), 1.0f), "Rotated top-down basis stays normalized");
 	}
 
+	void TestCameraCopies()
+	{
+		Core::CameraManager manager;
+		Check(manager.GetCameraIds().empty(), "New manager has no IDs");
+		Core::Camera source;
+		source.SetPosition(Math::Vector3f(2.0f, 6.0f, -8.0f));
+		source.SetViewDir(Math::Vector3f(1.0f, -1.0f, 2.0f));
+		Core::CameraProjection projection = source.GetProjection();
+		projection.FovY = Math::Constants::PI / 3.0f;
+		source.SetProjection(projection);
+		auto original = manager.CreateCamera(source);
+		auto minimap = manager.CreateCamera();
+		manager.AssignCamera(Core::CameraView::Minimap, minimap);
+		auto mapSnapshot = manager.GetSnapshots()[1];
+		std::vector<Core::CameraId> ids{ original, minimap };
+		for (int i = 0; i < 5; ++i)
+		{
+			auto copy = manager.CreateCamera(*manager.GetCamera(original));
+			ids.push_back(copy);
+			CheckMatrix(manager.GetCamera(copy)->GetViewMatrix(), source.GetViewMatrix());
+			Check(Near(manager.GetCamera(copy)->GetProjection().FovY, projection.FovY), "Copy preserves FOV");
+			manager.GetCamera(copy)->SetPosition(Math::Vector3f(static_cast<float>(i), 0.0f, 0.0f));
+		}
+		Check(manager.GetCameraIds() == ids, "List includes all cameras in creation order");
+		for (Core::CameraId id : ids)
+		{
+			Check(manager.AssignCamera(Core::CameraView::Main, id), "Switch between stored cameras");
+			CheckMatrix(manager.GetSnapshots()[0]->View, manager.GetCamera(id)->GetViewMatrix());
+			CheckMatrix(manager.GetSnapshots()[1]->View, mapSnapshot->View);
+		}
+		CheckMatrix(manager.GetCamera(original)->GetViewMatrix(), source.GetViewMatrix());
+		manager.RemoveCamera(ids.back());
+		ids.pop_back();
+		Check(manager.GetCameraIds() == ids, "List excludes deleted camera");
+		Check(!manager.GetSnapshots()[0] && manager.GetSnapshots()[1], "Deleting active copy preserves minimap");
+	}
+
 	void TestGameController()
 	{
 		flecs::world world;
@@ -157,6 +194,8 @@ namespace
 		const auto* position = entity.get<EntitySystem::EditorECS::Position>();
 		Check(Near(position->x, 11.0f) && Near(position->y, 12.0f) && Near(position->z, 13.0f), "Editor synchronizes updated camera without captured input");
 		Core::g_MainWindowsApplication->Init(GetModuleHandle(nullptr));
+		Core::g_MainWindowsApplication->ReleaseMouse();
+		world.set(EntitySystem::EditorECS::CameraControl{ true });
 		Core::InputHandler::GetInstance()->OnMouseMove(0.0f, 0.0f);
 		manager.GetCamera(a)->SetPosition(Math::Vector3f(20.0f, 30.0f, 40.0f));
 		world.progress(0.1f);
@@ -164,15 +203,44 @@ namespace
 		Check(Near(cameraPosition.x, 20.0f) && Near(cameraPosition.y, 30.0f) && Near(cameraPosition.z, 40.0f), "Editor preserves position changed through manager");
 		position = entity.get<EntitySystem::EditorECS::Position>();
 		Check(Near(position->x, 20.0f) && Near(position->y, 30.0f) && Near(position->z, 40.0f), "Editor synchronizes updated camera position");
-		Core::InputHandler::GetInstance()->KeyPressed(Core::KeyboardButton::W);
+		HWND window = static_cast<HWND>(Core::g_MainWindowsApplication->GetWindowHandle());
+		const int keys[] = { 'W', 'S', 'A', 'D' };
+		const float expectedX[] = { 20.0f, 20.0f, 19.0f, 20.0f };
+		const float expectedZ[] = { 41.0f, 40.0f, 40.0f, 40.0f };
+		for (size_t i = 0; i < std::size(keys); ++i)
+		{
+			SendMessage(window, WM_KEYDOWN, keys[i], 0);
+			world.progress(0.1f);
+			SendMessage(window, WM_KEYUP, keys[i], 0);
+			cameraPosition = manager.GetCamera(a)->GetPosition();
+			Check(Near(cameraPosition.x, expectedX[i]) && Near(cameraPosition.z, expectedZ[i]), "Editor WASD moves without RMB through window input");
+		}
+		world.set(EntitySystem::EditorECS::CameraControl{ false });
+		SendMessage(window, WM_KEYDOWN, 'W', 0);
 		world.progress(0.1f);
-		Core::InputHandler::GetInstance()->KeyReleased(Core::KeyboardButton::W);
-		Check(Near(manager.GetCamera(a)->GetPosition().z, 41.0f), "Editor input moves from updated camera position");
+		Check(Near(manager.GetCamera(a)->GetPosition().z, 40.0f), "UI keyboard capture blocks movement");
+		world.set(EntitySystem::EditorECS::CameraControl{ true });
+		Core::g_MainWindowsApplication->UnFocus();
+		world.progress(0.1f);
+		Check(Near(manager.GetCamera(a)->GetPosition().z, 40.0f), "Unfocused editor blocks movement");
+		SendMessage(window, WM_KEYUP, 'W', 0);
+		Core::g_MainWindowsApplication->Focus();
 		Core::InputHandler::GetInstance()->OnMouseMove(12.0f, 6.0f);
+		world.progress(0.1f);
+		Check(Near(manager.GetCamera(a)->GetViewDir().x, 0.0f), "Mouse without RMB does not rotate camera");
+		Core::g_MainWindowsApplication->CaptureMouse();
 		world.progress(0.1f);
 		Check(!Near(manager.GetCamera(a)->GetViewDir().x, 0.0f), "Editor mouse input rotates the camera");
 		Core::InputHandler::GetInstance()->OnMouseMove(0.0f, 0.0f);
 		Core::g_MainWindowsApplication->ReleaseMouse();
+		auto b = manager.CreateCamera(*manager.GetCamera(a));
+		manager.AssignCamera(Core::CameraView::Main, b);
+		SendMessage(window, WM_KEYDOWN, 'W', 0);
+		world.progress(0.1f);
+		SendMessage(window, WM_KEYUP, 'W', 0);
+		Check(!Near(manager.GetCamera(b)->GetPosition().z, 40.0f), "New active camera responds to WASD");
+		Check(Near(manager.GetCamera(a)->GetPosition().z, 40.0f), "Moving copy leaves original unchanged");
+		manager.AssignCamera(Core::CameraView::Main, a);
 		DestroyWindow(static_cast<HWND>(Core::g_MainWindowsApplication->GetWindowHandle()));
 		manager.RemoveCamera(a);
 		world.progress(0.1f);
@@ -190,6 +258,7 @@ int main(int argc, char** argv)
 		{
 			TestLifecycle();
 			TestProjections();
+			TestCameraCopies();
 		}
 		else if (suite == "game")
 		{
