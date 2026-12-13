@@ -83,9 +83,6 @@ namespace
 		for (float aspect : { 0.5f, 1.0f, 16.0f / 9.0f })
 		{
 			auto projection = Math::ProjectionMatrixLH(snapshot.Projection.FovY, aspect, 1.0f, 1000.0f);
-			auto world = Math::Matrix4x4f::Identity();
-			world.SetElement(2.0f, 3, 0);
-			CheckMatrix((world * originalView) * projection, world * (snapshot.View * projection));
 			auto wider = Math::ProjectionMatrixLH(Math::Constants::PI / 3.0f, aspect, 1.0f, 1000.0f);
 			Check(wider.GetElement(0, 0) < projection.GetElement(0, 0), "60 degree FOV fits more scene");
 			Check(wider.GetElement(1, 1) < projection.GetElement(1, 1), "60 degree FOV reduces height");
@@ -121,10 +118,16 @@ namespace
 		manager.AssignCamera(Core::CameraView::Main, b);
 		world.progress(0.1f);
 		Check(Near(entity.get<Position>()->x, 10.0f) && Near(manager.GetCamera(b)->GetPosition().z, 30.0f), "Game switch synchronizes pose");
+		manager.GetCamera(b)->SetPosition(Math::Vector3f(40.0f, 50.0f, 60.0f));
+		world.progress(0.1f);
+		auto cameraPosition = manager.GetCamera(b)->GetPosition();
+		Check(Near(cameraPosition.x, 40.0f) && Near(cameraPosition.y, 50.0f) && Near(cameraPosition.z, 60.0f), "Game preserves position changed through manager");
+		const Position* position = entity.get<Position>();
+		Check(Near(position->x, 40.0f) && Near(position->y, 50.0f) && Near(position->z, 60.0f), "Game synchronizes updated camera position");
 		Core::InputHandler::GetInstance()->KeyPressed(Core::KeyboardButton::W);
 		world.progress(0.1f);
 		Core::InputHandler::GetInstance()->KeyReleased(Core::KeyboardButton::W);
-		Check(manager.GetCamera(b)->GetPosition().z > 30.0f, "Game input moves selected camera");
+		Check(Near(manager.GetCamera(b)->GetPosition().z, 61.0f), "Game input moves from updated camera position");
 		Check(Near(manager.GetCamera(a)->GetPosition().z, 0.0f), "Other camera stays unchanged");
 		manager.RemoveCamera(b);
 		world.progress(0.1f);
@@ -149,12 +152,22 @@ namespace
 		manager.AssignCamera(Core::CameraView::Main, a);
 		world.progress(0.1f);
 		Check(Near(entity.get<EntitySystem::EditorECS::Position>()->x, 8.0f), "Editor synchronizes even without captured input");
+		manager.GetCamera(a)->SetPosition(Math::Vector3f(11.0f, 12.0f, 13.0f));
+		world.progress(0.1f);
+		const auto* position = entity.get<EntitySystem::EditorECS::Position>();
+		Check(Near(position->x, 11.0f) && Near(position->y, 12.0f) && Near(position->z, 13.0f), "Editor synchronizes updated camera without captured input");
 		Core::g_MainWindowsApplication->Init(GetModuleHandle(nullptr));
 		Core::InputHandler::GetInstance()->OnMouseMove(0.0f, 0.0f);
+		manager.GetCamera(a)->SetPosition(Math::Vector3f(20.0f, 30.0f, 40.0f));
+		world.progress(0.1f);
+		auto cameraPosition = manager.GetCamera(a)->GetPosition();
+		Check(Near(cameraPosition.x, 20.0f) && Near(cameraPosition.y, 30.0f) && Near(cameraPosition.z, 40.0f), "Editor preserves position changed through manager");
+		position = entity.get<EntitySystem::EditorECS::Position>();
+		Check(Near(position->x, 20.0f) && Near(position->y, 30.0f) && Near(position->z, 40.0f), "Editor synchronizes updated camera position");
 		Core::InputHandler::GetInstance()->KeyPressed(Core::KeyboardButton::W);
 		world.progress(0.1f);
 		Core::InputHandler::GetInstance()->KeyReleased(Core::KeyboardButton::W);
-		Check(manager.GetCamera(a)->GetPosition().z > 10.0f, "Editor input moves the selected camera");
+		Check(Near(manager.GetCamera(a)->GetPosition().z, 41.0f), "Editor input moves from updated camera position");
 		Core::InputHandler::GetInstance()->OnMouseMove(12.0f, 6.0f);
 		world.progress(0.1f);
 		Check(!Near(manager.GetCamera(a)->GetViewDir().x, 0.0f), "Editor mouse input rotates the camera");

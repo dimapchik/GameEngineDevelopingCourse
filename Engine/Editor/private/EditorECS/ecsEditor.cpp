@@ -36,12 +36,9 @@ namespace GameEngine::EntitySystem::EditorECS
 						binding.Id = Core::InvalidCameraId;
 						return;
 					}
-					if (binding.Id != cameraId)
-					{
-						Math::Vector3f cameraPosition = camera->GetPosition();
-						position = { cameraPosition.x, cameraPosition.y, cameraPosition.z };
-						binding.Id = cameraId;
-					}
+					Math::Vector3f cameraPosition = camera->GetPosition();
+					position = { cameraPosition.x, cameraPosition.y, cameraPosition.z };
+					binding.Id = cameraId;
 					if (!Core::g_MainWindowsApplication->IsMouseCaptured() || !Core::g_MainWindowsApplication->IsFocused()) [[unlikely]]
 					{
 						return;

@@ -23,12 +23,9 @@ void RegisterEcsControlSystems(flecs::world& world)
 			binding.Id = Core::InvalidCameraId;
 			return;
 		}
-		if (binding.Id != cameraId)
-		{
-			Math::Vector3f cameraPosition = camera->GetPosition();
-			position = { cameraPosition.x, cameraPosition.y, cameraPosition.z };
-			binding.Id = cameraId;
-		}
+		Math::Vector3f cameraPosition = camera->GetPosition();
+		position = { cameraPosition.x, cameraPosition.y, cameraPosition.z };
+		binding.Id = cameraId;
 		Core::InputHandler::MouseMovevement mouseMovement = Core::InputHandler::GetInstance()->GetMouseMovement();
 
 		mouseMovement.dx *= 0.25 * Math::Constants::PI / 180.f;

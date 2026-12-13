@@ -42,7 +42,6 @@ namespace GameEngine
 			Math::Vector3f GetViewDir() const { return m_ViewDir; }
 			void SetViewDir(Math::Vector3f viewDir) { m_ViewDir = viewDir.Normalized(); }
 			Math::Vector3f GetRightDir() const;
-			Math::Vector3f GetUpDir() const { return m_UpDir; }
 			void SetUpDir(Math::Vector3f upDir) { m_UpDir = upDir.Normalized(); }
 			const CameraProjection& GetProjection() const { return m_Projection; }
 			void SetProjection(const CameraProjection& projection) { m_Projection = projection; }

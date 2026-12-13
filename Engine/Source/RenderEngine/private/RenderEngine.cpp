@@ -165,10 +165,7 @@ namespace GameEngine::Render
 		auto backBuffer = m_rhi->GetSwapChain()->GetCurrentBackBuffer();
 		uint32_t width = backBuffer->GetWidth();
 		uint32_t height = backBuffer->GetHeight();
-		if (width == 0 || height == 0)
-		{
-			return;
-		}
+		assert(width > 0 && height > 0);
 
 		constexpr uint32_t mainView = static_cast<uint32_t>(Core::CameraView::Main);
 		constexpr uint32_t mapView = static_cast<uint32_t>(Core::CameraView::Minimap);
@@ -202,11 +199,11 @@ namespace GameEngine::Render
 
 		float aspectRatio = viewport.GetWidth() / viewport.GetHeight();
 		const Core::CameraProjection& parameters = camera.Projection;
-		Math::Matrix4x4f projection = parameters.Type == Core::ProjectionType::Perspective
+		Math::Matrix4x4f proj = parameters.Type == Core::ProjectionType::Perspective
 			? Math::ProjectionMatrixLH(parameters.FovY, aspectRatio, parameters.NearZ, parameters.FarZ)
 			: Math::OrthographicMatrixLH(parameters.OrthographicHeight * aspectRatio, parameters.OrthographicHeight, parameters.NearZ, parameters.FarZ);
 		CameraConstants constants;
-		constants.ViewProjection = (camera.View * projection).Transpose();
+		constants.ViewProjection = (camera.View * proj).Transpose();
 		auto cameraBuffer = m_CameraCB[m_rhi->GetSwapChain()->GetCurrentBackBufferIdx()];
 		// Each view keeps its own 256-byte-aligned element until the GPU finishes.
 		cameraBuffer->CopyData(viewIndex, &constants, sizeof(constants));
