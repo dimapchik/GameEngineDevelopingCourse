@@ -11,6 +11,7 @@
 #include <LevelEditor/LevelEditor.h>
 
 #include <imgui.h>
+#include <algorithm>
 
 namespace GameEngine
 {
@@ -94,6 +95,19 @@ namespace GameEngine
 		{
 			guiWindow->Update(dt);
 			guiWindow->Draw();
+		}
+		const ImGuiIO& io = ImGui::GetIO();
+		if (Core::g_MainWindowsApplication->IsFocused() && !io.WantCaptureMouse && io.MouseWheel != 0.0f)
+		{
+			Core::CameraId cameraId = m_CameraManager.GetAssignedCamera(Core::CameraView::Main);
+			if (Core::Camera* camera = m_CameraManager.GetCamera(cameraId))
+			{
+				Core::CameraProjection projection = camera->GetProjection();
+				float fovDegrees = projection.FovY * 180.0f / Math::Constants::PI;
+				fovDegrees = std::clamp(fovDegrees - io.MouseWheel * 5.0f, 30.0f, 90.0f);
+				projection.FovY = fovDegrees * Math::Constants::PI / 180.0f;
+				camera->SetProjection(projection);
+			}
 		}
 
 		// Mouse capture controls looking around; keyboard input is gated separately by UI focus.
@@ -184,7 +198,6 @@ namespace GameEngine
 			{
 				ImGui::TextUnformatted("Main view has no camera");
 			}
-			ImGui::TextUnformatted("Click scene, then WASD to move.\nHold RMB outside UI to look around.");
 		}
 		ImGui::End();
 	}
