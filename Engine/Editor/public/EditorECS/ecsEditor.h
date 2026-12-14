@@ -2,18 +2,8 @@
 
 #include <flecs.h>
 
-namespace GameEngine::Core
-{
-	class Camera;
-}
-
 namespace GameEngine::EntitySystem::EditorECS
 {
-	struct CameraPtr
-	{
-		Core::Camera* ptr;
-	};
-
 	struct Position
 	{
 		float x;
@@ -24,6 +14,11 @@ namespace GameEngine::EntitySystem::EditorECS
 	struct Speed
 	{
 		float value;
+	};
+
+	struct CameraControl
+	{
+		bool KeyboardEnabled = false;
 	};
 
 	void RegisterEditorEcsControlSystems(flecs::world& world);

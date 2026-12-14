@@ -95,6 +95,17 @@ namespace GameEngine
 			return result;
 		}
 
+		Matrix4x4f OrthographicMatrixLH(float width, float height, float nearZ, float farZ)
+		{
+			assert(width > 0.0f && height > 0.0f && farZ > nearZ);
+			Matrix4x4f result = Matrix4x4f::Identity();
+			result.SetElement(2.0f / width, 0, 0);
+			result.SetElement(2.0f / height, 1, 1);
+			result.SetElement(1.0f / (farZ - nearZ), 2, 2);
+			result.SetElement(-nearZ / (farZ - nearZ), 3, 2);
+			return result;
+		}
+
 		Matrix3x3f GetRotationMatrix(Vector3f axis, float angle)
 		{
 			float cos = std::cos(angle);

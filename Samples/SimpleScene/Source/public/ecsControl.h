@@ -4,7 +4,6 @@
 
 namespace GameEngine::Core
 {
-	class Camera;
 	class Controller;
 }
 
@@ -16,11 +15,6 @@ struct ControllerPtr
 struct JumpSpeed
 {
 	float value;
-};
-
-struct CameraPtr
-{
-	GameEngine::Core::Camera* ptr;
 };
 
 void RegisterEcsControlSystems(flecs::world& world);

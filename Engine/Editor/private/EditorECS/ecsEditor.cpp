@@ -14,6 +14,7 @@ namespace GameEngine::EntitySystem::EditorECS
 {
 	void RegisterEditorEcsControlSystems(flecs::world& world)
 	{
+		world.set(CameraControl{});
 		static const EntitySystem::ECS::RenderThreadPtr* renderThread = world.get<EntitySystem::ECS::RenderThreadPtr>();
 
 		world.system<EntitySystem::ECS::RenderObjectPtr, const Position>()
@@ -25,42 +26,60 @@ namespace GameEngine::EntitySystem::EditorECS
 					}
 				});
 
-		world.system<Position, CameraPtr, const Speed>()
-			.each([&](flecs::entity e, Position& position, CameraPtr& camera, const Speed& speed)
+		world.system<Position, ECS::CameraBinding, const Speed>()
+			.each([](flecs::entity e, Position& position, ECS::CameraBinding& binding, const Speed& speed)
 				{
-					if (!Core::g_MainWindowsApplication->IsMouseCaptured() || !Core::g_MainWindowsApplication->IsFocused()) [[unlikely]]
+					Core::CameraManager& manager = *e.world().get<ECS::CameraManagerPtr>()->ptr;
+					Core::CameraId cameraId = manager.GetAssignedCamera(Core::CameraView::Main);
+					Core::Camera* camera = manager.GetCamera(cameraId);
+					if (!camera)
+					{
+						binding.Id = Core::InvalidCameraId;
+						return;
+					}
+					Math::Vector3f cameraPosition = camera->GetPosition();
+					position = { cameraPosition.x, cameraPosition.y, cameraPosition.z };
+					binding.Id = cameraId;
+					if (!Core::g_MainWindowsApplication->IsFocused()) [[unlikely]]
 					{
 						return;
 					}
 
-					Core::InputHandler::MouseMovevement mouseMovement = Core::InputHandler::GetInstance()->GetMouseMovement();
+					if (Core::g_MainWindowsApplication->IsMouseCaptured())
+					{
+						Core::InputHandler::MouseMovevement mouseMovement = Core::InputHandler::GetInstance()->GetMouseMovement();
 
-					mouseMovement.dx *= 0.25 * (Math::Constants::PI / 180.f);
-					mouseMovement.dy *= 0.25 * (Math::Constants::PI / 180.f);
+						mouseMovement.dx *= 0.25 * (Math::Constants::PI / 180.f);
+						mouseMovement.dy *= 0.25 * (Math::Constants::PI / 180.f);
 
-					camera.ptr->Rotate(mouseMovement.dx, mouseMovement.dy);
+						camera->Rotate(mouseMovement.dx, mouseMovement.dy);
+					}
+					if (!e.world().get<CameraControl>()->KeyboardEnabled)
+					{
+						return;
+					}
 
 					Math::Vector3f currentMoveDir = Math::Vector3f::Zero();
 					if (Core::InputHandler::GetInstance()->IsKeyPressed(Core::KeyboardButton::A))
 					{
-						currentMoveDir = currentMoveDir - camera.ptr->GetRightDir();
+						currentMoveDir = currentMoveDir - camera->GetRightDir();
 					}
 					if (Core::InputHandler::GetInstance()->IsKeyPressed(Core::KeyboardButton::D))
 					{
-						currentMoveDir = currentMoveDir + camera.ptr->GetRightDir();
+						currentMoveDir = currentMoveDir + camera->GetRightDir();
 					}
 					if (Core::InputHandler::GetInstance()->IsKeyPressed(Core::KeyboardButton::S))
 					{
-						currentMoveDir = currentMoveDir - camera.ptr->GetViewDir();
+						currentMoveDir = currentMoveDir - camera->GetViewDir();
 					}
 					if (Core::InputHandler::GetInstance()->IsKeyPressed(Core::KeyboardButton::W))
 					{
-						currentMoveDir = currentMoveDir + camera.ptr->GetViewDir();
+						currentMoveDir = currentMoveDir + camera->GetViewDir();
 					}
-					position.x = position.x + currentMoveDir.Normalized().x * speed.value * world.delta_time();
-					position.y = position.y + currentMoveDir.Normalized().y * speed.value * world.delta_time();
-					position.z = position.z + currentMoveDir.Normalized().z * speed.value * world.delta_time();
-					camera.ptr->SetPosition(Math::Vector3f(position.x, position.y, position.z));
+					position.x = position.x + currentMoveDir.Normalized().x * speed.value * e.world().delta_time();
+					position.y = position.y + currentMoveDir.Normalized().y * speed.value * e.world().delta_time();
+					position.z = position.z + currentMoveDir.Normalized().z * speed.value * e.world().delta_time();
+					camera->SetPosition(Math::Vector3f(position.x, position.y, position.z));
 				});
 	}
 };

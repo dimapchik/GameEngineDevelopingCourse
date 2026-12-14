@@ -24,7 +24,7 @@ void GameFramework::Init()
 	flecs::entity camera = m_World.entity()
 		.set(Position{ 0.0f, 12.0f, -10.0f })
 		.set(Speed{ 10.f })
-		.set(CameraPtr{ Core::g_MainCamera })
+		.set(EntitySystem::ECS::CameraBinding{ m_World.get<EntitySystem::ECS::CameraManagerPtr>()->ptr->GetAssignedCamera(Core::CameraView::Main) })
 		.set(ControllerPtr{ new Core::Controller(Core::g_FileSystem->GetConfigPath("Input_default.ini")) });
 }
 

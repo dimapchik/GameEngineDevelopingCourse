@@ -4,6 +4,7 @@
 #include <RenderCommand.h>
 #include <RenderCore.h>
 #include <Threads.h>
+#include <CameraManager.h>
 
 namespace GameEngine::Render
 {
@@ -35,6 +36,7 @@ namespace GameEngine::Render
 		void EnqueueCommand(ERC command, Args... args);
 
 		void OnEndFrame();
+		void PublishCameras(const Core::CameraSnapshots& cameras);
 
 		size_t GetMainFrame() const { return m_CurMainFrame; }
 
@@ -61,5 +63,6 @@ namespace GameEngine::Render
 		size_t m_CurMainFrame = 0;
 
 		std::vector<RenderCommand*> m_commands[RenderCore::g_FrameBufferCount];
+		Core::CameraSnapshots m_CameraFrames[RenderCore::g_FrameBufferCount]{};
 	};
 }

@@ -96,6 +96,11 @@ namespace GameEngine
 				DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH);
 			assert(SUCCEEDED(hr));
 
+			RefCountPtr<IDXGISwapChain3> swapChain;
+			hr = m_NativeSwapChain->QueryInterface(IID_PPV_ARGS(swapChain.GetAddressOf()));
+			assert(SUCCEEDED(hr));
+			m_CurrentBackBufferIdx = swapChain->GetCurrentBackBufferIndex();
+
 			CD3DX12_CPU_DESCRIPTOR_HANDLE rtvHeapHandle(m_BackBufferHeap->GetCPUDescriptorHandleForHeapStart());
 			uint32_t RtvDescriptorSize = d3d12Device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
 			for (UINT i = 0; i < RenderCore::g_FrameBufferCount; i++)

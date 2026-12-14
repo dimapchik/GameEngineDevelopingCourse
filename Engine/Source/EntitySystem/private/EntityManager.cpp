@@ -3,9 +3,10 @@
 
 namespace GameEngine::EntitySystem
 {
-	EntityManager::EntityManager(Render::RenderThread* const renderThread)
+	EntityManager::EntityManager(Render::RenderThread* const renderThread, Core::CameraManager& cameraManager)
 	{
 		m_World.set(ECS::RenderThreadPtr{ renderThread });
+		m_World.set(ECS::CameraManagerPtr{ &cameraManager });
 
 		ECS::RegisterEcsCoreSystems(m_World);
 	}
