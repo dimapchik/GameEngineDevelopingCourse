@@ -30,7 +30,7 @@ namespace GameEngine
 			Close();
 		}
 
-		void D3D12RHICommandList::ClearRenderTarget(RHITexture::Ptr renderTarget, RenderCore::Color& color)
+		void D3D12RHICommandList::ClearRenderTarget(RHITexture::Ptr renderTarget, RenderCore::Color& color, const Rect* rect)
 		{
 			assert(renderTarget != nullptr);
 
@@ -40,10 +40,15 @@ namespace GameEngine
 
 			ValidateTextureState(d3d12renderTarget, D3D12_RESOURCE_STATE_RENDER_TARGET);
 
-			m_NativeCommandList->ClearRenderTargetView(d3d12renderTarget->GetRenderTargetView(), colorRGBA, 0, nullptr);
+			D3D12_RECT clearRect{};
+			if (rect)
+			{
+				clearRect = { static_cast<LONG>(rect->LeftX), static_cast<LONG>(rect->TopY), static_cast<LONG>(rect->RightX), static_cast<LONG>(rect->BottomY) };
+			}
+			m_NativeCommandList->ClearRenderTargetView(d3d12renderTarget->GetRenderTargetView(), colorRGBA, rect ? 1 : 0, rect ? &clearRect : nullptr);
 		}
 
-		void D3D12RHICommandList::ClearDepthStencilView(RHITexture::Ptr depthStencil, ClearFlags::Flag clearFlags, float depth, uint8_t stencil)
+		void D3D12RHICommandList::ClearDepthStencilView(RHITexture::Ptr depthStencil, ClearFlags::Flag clearFlags, float depth, uint8_t stencil, const Rect* rect)
 		{
 			assert(depthStencil != nullptr);
 
@@ -51,7 +56,12 @@ namespace GameEngine
 
 			ValidateTextureState(d3d12depthStencil, D3D12_RESOURCE_STATE_DEPTH_WRITE);
 
-			m_NativeCommandList->ClearDepthStencilView(d3d12depthStencil->GetDepthStencilView(), ConvertToD3D12ClearFlag(clearFlags), depth, stencil, 0, nullptr);
+			D3D12_RECT clearRect{};
+			if (rect)
+			{
+				clearRect = { static_cast<LONG>(rect->LeftX), static_cast<LONG>(rect->TopY), static_cast<LONG>(rect->RightX), static_cast<LONG>(rect->BottomY) };
+			}
+			m_NativeCommandList->ClearDepthStencilView(d3d12depthStencil->GetDepthStencilView(), ConvertToD3D12ClearFlag(clearFlags), depth, stencil, rect ? 1 : 0, rect ? &clearRect : nullptr);
 		}
 
 		void D3D12RHICommandList::SetRenderTargets(uint32_t TargetsNum, RHITexture::Ptr renderTarget, RHITexture::Ptr depthStencil)

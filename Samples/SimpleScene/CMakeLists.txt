@@ -30,3 +30,9 @@ include_directories(${PROJECT_BINARY_DIR}/Source)
 
 add_subdirectory(${CMAKE_SOURCE_DIR}/../../Engine/ Engine)
 add_subdirectory(Source)
+
+option(BUILD_CAMERA_TESTS "Build camera manager checks" OFF)
+if (BUILD_CAMERA_TESTS)
+	enable_testing()
+	add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../../Tests Tests)
+endif()

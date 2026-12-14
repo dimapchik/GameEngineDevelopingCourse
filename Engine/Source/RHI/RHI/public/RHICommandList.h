@@ -17,8 +17,8 @@ namespace GameEngine
 			using Ptr = RefCountPtr<RHICommandList>;
 
 		public:
-			virtual void ClearRenderTarget(RHITexture::Ptr renderTarget, RenderCore::Color& color) = 0;
-			virtual void ClearDepthStencilView(RHITexture::Ptr depthStencil, ClearFlags::Flag clearFlag, float depth, uint8_t stencil) = 0;
+			virtual void ClearRenderTarget(RHITexture::Ptr renderTarget, RenderCore::Color& color, const Rect* rect = nullptr) = 0;
+			virtual void ClearDepthStencilView(RHITexture::Ptr depthStencil, ClearFlags::Flag clearFlag, float depth, uint8_t stencil, const Rect* rect = nullptr) = 0;
 			virtual void SetRenderTargets(uint32_t TargetsNum, RHITexture::Ptr renderTarget, RHITexture::Ptr depthStencil) = 0;
 			virtual void SetViewport(const Viewport& viewport) = 0;
 			virtual void SetScissorRect(const Rect& scissorRect) = 0;

@@ -48,7 +48,7 @@ namespace GameEngine::Render
 
 			ProcessCommands();
 
-			m_RenderEngine->Update(m_CurrRenderFrame);
+			m_RenderEngine->Update(m_CurrRenderFrame, m_CameraFrames[m_CurrRenderFrame]);
 
 			m_RenderEngine->OnEndFrame();
 
@@ -100,6 +100,12 @@ namespace GameEngine::Render
 	void RenderThread::OnEndFrame()
 	{
 		SwitchFrame();
+	}
+
+	void RenderThread::PublishCameras(const Core::CameraSnapshots& cameras)
+	{
+		assert(std::this_thread::get_id() == s_MainThreadId);
+		m_CameraFrames[m_CurMainFrame] = cameras;
 	}
 
 	void RenderThread::SwitchFrame()

@@ -130,5 +130,7 @@ namespace GameEngine
 		);
 
 		MATH_API Matrix3x3f GetRotationMatrix(Vector3f axis, float angle);
+
+		MATH_API Matrix4x4f OrthographicMatrixLH(float width, float height, float nearZ, float farZ);
 	}
 }

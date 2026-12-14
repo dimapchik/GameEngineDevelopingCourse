@@ -4,6 +4,7 @@
 #include <flecs.h>
 #include <RenderThread.h>
 #include <Input/InputHandler.h>
+#include <CameraManager.h>
 
 namespace GameEngine
 {
@@ -16,7 +17,7 @@ namespace GameEngine
 
 		public:
 			EntityManager() = delete;
-			EntityManager(Render::RenderThread* const renderThread);
+			EntityManager(Render::RenderThread* const renderThread, Core::CameraManager& cameraManager);
 			~EntityManager() = default;
 
 		public:

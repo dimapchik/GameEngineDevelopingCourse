@@ -27,6 +27,7 @@ namespace GameEngine
 		std::function<bool()> PlatformLoop = nullptr;
 
 	private:
+		Core::CameraManager m_CameraManager;
 		EntitySystem::EntityManager::Ptr m_EntityManager = nullptr;
 		ScriptSystem::ScriptManager::Ptr m_ScriptManager = nullptr;
 		Render::RenderThread::Ptr m_renderThread = nullptr; 
